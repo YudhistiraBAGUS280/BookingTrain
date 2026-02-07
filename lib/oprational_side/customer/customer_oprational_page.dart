@@ -1,0 +1,211 @@
+import 'package:flutter/material.dart';
+import 'view_customer_oprational_page.dart';
+import 'package:book_tickets/api/api.dart';
+
+class OprationalSideCustomerPage extends StatefulWidget {
+  const OprationalSideCustomerPage({super.key});
+
+  @override
+  State<OprationalSideCustomerPage> createState() => _OprationalSideCustomerPageState();
+}
+
+class _OprationalSideCustomerPageState extends State<OprationalSideCustomerPage> {
+  bool _loading = true;
+  List<Customer> _customers = <Customer>[];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+    });
+
+    try {
+      final customers = await customerApi.getCustomers();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _customers = customers;
+      });
+    } catch (err) {
+      if (!mounted) {
+        return;
+      }
+
+      final message = err is ApiException
+          ? err.message
+          : 'Gagal mengambil data customer. Silakan coba lagi.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+      setState(() {
+        _customers = <Customer>[];
+      });
+    } finally {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const primaryBlue = Color(0xFF2B7DBF);
+    const bgBlue = Color(0xFF3D93B6);
+
+    Widget customerCard({
+      required String nik,
+      required String name,
+      required String address,
+      required String phone,
+      required VoidCallback onTap,
+    }) {
+      return InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            border: Border.all(color: primaryBlue, width: 2),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Center(
+                child: Icon(
+                  Icons.person_outline,
+                  size: 48,
+                  color: Colors.black54,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text('NIK : $nik', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+              const SizedBox(height: 6),
+              Text('Name : $name', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+              const SizedBox(height: 6),
+              Text('Address : $address', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+              const SizedBox(height: 6),
+              Text('Phone : $phone', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: bgBlue,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: Row(
+                children: [
+                  InkWell(
+                    borderRadius: BorderRadius.circular(24),
+                    onTap: () {
+                      Navigator.of(context).maybePop();
+                    },
+                    child: const CircleAvatar(
+                      radius: 18,
+                      backgroundColor: Colors.white,
+                      child: Icon(
+                        Icons.arrow_back,
+                        color: primaryBlue,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            const CircleAvatar(
+              radius: 54,
+              backgroundColor: Colors.white,
+              child: Icon(
+                Icons.person,
+                size: 70,
+                color: primaryBlue,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+                child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(34),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text(
+                          'List customer',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 16,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Expanded(
+                          child: ListView.builder(
+                            itemCount: _loading ? 1 : _customers.length,
+                            itemBuilder: (context, index) {
+                              if (_loading) {
+                                return const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 18),
+                                  child: Center(child: CircularProgressIndicator()),
+                                );
+                              }
+
+                              final customer = _customers[index];
+                              return customerCard(
+                                nik: customer.nik,
+                                name: customer.name,
+                                address: customer.address,
+                                phone: customer.phone,
+                                onTap: () {
+                                  Navigator.of(context)
+                                      .push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => OprationalSideViewCustomerPage(customer: customer),
+                                    ),
+                                  )
+                                      .then((_) {
+                                    if (!mounted) {
+                                      return;
+                                    }
+                                    _load();
+                                  });
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
